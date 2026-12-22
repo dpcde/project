@@ -1,75 +1,108 @@
-# Facilitador de Registro de Ocorrências (FRO)
+﻿# FRO — Facilitador de Registro de Ocorrências
 
-Aplicação PHP para ajudar a organizar informações em um documento auxiliar. O FRO é independente e não registra ocorrências, não envia dados à Polícia Civil e não gera protocolo policial.
+Ferramenta independente para organizar informações e produzir um documento auxiliar. O FRO não registra boletins, não encaminha relatos à Polícia Civil e não gera protocolo policial.
 
-## Estrutura atual
+## Estrutura
 
 ```text
 .
-├── app/views/home.php       # página inicial e formulário
-├── database/schema.sql      # esquema vazio para futuras referências territoriais
+├── app/
+│   ├── .htaccess
+│   ├── bootstrap.php
+│   ├── database.php
+│   ├── helpers.php
+│   ├── repositories/TerritoryRepository.php
+│   ├── services/ReportOrganizer.php
+│   └── views/home.php
+├── config/
+│   ├── .htaccess
+│   └── config.php
+├── database/
+│   ├── .htaccess
+│   ├── IMPORTACAO.md
+│   ├── migrations/20261221_add_source_review.sql
+│   └── schema.sql
 ├── public/
+│   ├── api/ai-organize.php
+│   ├── api/territory.php
 │   ├── assets/css/style.css
 │   ├── assets/js/app.js
-│   ├── .htaccess             # cabeçalhos e política de conteúdo
-│   └── index.php             # entrada pública
+│   ├── .htaccess
+│   └── index.php
+├── .env.example
+├── .gitignore
 ├── .htaccess
-├── index.php                 # encaminhamento para a entrada pública
+├── HOSTGATOR.md
+├── index.php
 └── README.md
 ```
 
-Não há framework, dependência Composer ou banco conectado. O formulário mantém os dados somente na memória da página. O PDF é obtido pela impressão do navegador, usando “Salvar como PDF”; nenhum arquivo é criado no servidor. O ditado depende do suporte e das políticas do navegador.
+O PHP deve ser 8.0 ou superior. Não há Composer obrigatório, Node.js, serviço contínuo nem biblioteca de PDF. As extensões `curl` e `pdo_mysql` são necessárias somente para habilitar IA e consulta territorial, respectivamente.
 
-## O que funciona nesta versão
+## Funcionalidades
 
-- Formulário dividido em quatro etapas: comunicante, pessoas relacionadas, acontecimento e revisão.
-- Inclusão e remoção de pessoas relacionadas.
-- Entrada por texto e ditado opcional quando o navegador oferece Web Speech API.
-- Revisão manual do texto, aviso de documento auxiliar e impressão para PDF.
-- Layout responsivo e controles de tamanho de texto, alto contraste e leitura simplificada.
-- Orientação para emergência: Polícia Militar 190 e SAMU 192.
+- Formulário em quatro etapas e inclusão/remoção de pessoas relacionadas.
+- Ditado opcional com `SpeechRecognition` quando suportado; o texto continua editável.
+- Revisão manual do documento e impressão A4 para salvar como PDF no navegador.
+- Preservação da edição final ao voltar às etapas anteriores.
+- Consulta territorial por município e localidade. Só retorna correspondência única quando fontes e associação estiverem validadas, com vigência ativa e prazo interno de revisão ainda vigente. Sem esses dados, explica que não foi possível confirmar.
+- Integração opcional com Gemini via PHP/cURL. Desativada por padrão e sem chave no repositório. A pessoa revisa a prévia e confirma antes de enviar apenas o relato ao provedor.
+- Nenhum relato, documento ou dados pessoais são inseridos no MySQL ou salvos em `localStorage`/`sessionStorage`.
 
-## Limites e configurações pendentes
+O formulário usa um cookie técnico de sessão para CSRF e limite de chamadas; o rascunho não é colocado nesse cookie nem na sessão PHP. O limite atual da integração de IA é cinco chamadas por minuto por sessão.
 
-- **IA:** não configurada nem conectada. Não há endpoint, chave ou anonimização. O relato não é enviado a um provedor.
-- **Banco e território:** o schema cria apenas tabelas vazias. A aplicação não consulta MySQL e não indica delegacias. Dados territoriais precisam ser importados de fontes oficiais e validados antes de qualquer consulta.
-- **Encaminhamento:** desabilitado; não existe API ou endereço institucional autorizado configurado.
-- **PDF:** usa a função de impressão do navegador. Para abrir o diálogo, use um servidor HTTP ou um navegador compatível; escolha “Salvar como PDF”. Não requer Dompdf.
-- **Persistência:** atualização ou fechamento da página apaga o rascunho. Não use dados reais até avaliar o ambiente de hospedagem, inclusive seus logs e metadados.
+O mascaramento de valores pessoais preenchidos e de telefone, e-mail e números comuns de documentos é uma medida auxiliar e pode falhar. A tela pede que a pessoa remova nomes, endereços e outros identificadores antes de autorizar. O conteúdo processado pelo provedor externo fica sujeito às políticas dele; não se promete anonimato completo.
 
-O texto de voz pode ser processado pelo navegador ou por um serviço externo associado a ele. Não há como garantir processamento exclusivamente local.
+O ditado pode ser processado pelo navegador ou por serviços externos ligados a ele. O FRO não controla esse processamento.
 
-## Executar no Windows com XAMPP e CMD
+## Configuração local
 
-1. Instale o XAMPP para Windows e inicie o Apache no painel de controle.
-2. Copie a pasta do projeto para `C:\xampp\htdocs\fro` (ou crie um link/cópia nesse local). O caminho abaixo pressupõe essa localização.
-3. Abra o Prompt de Comando (CMD) e acesse `http://localhost/fro/` no navegador. O `index.php` da raiz encaminha para `public/index.php`.
-4. Se quiser chamar PHP pelo CMD, localize `php.exe` em `C:\xampp\php`. Para a sessão atual do CMD, rode `set PATH=C:\xampp\php;%PATH%`; depois confira com `php -v`.
-5. Não é necessário Composer nem MySQL para usar o formulário atual. O schema opcional pode ser importado no phpMyAdmin quando se for preparar a futura consulta territorial, mas sem registros de fonte e território a aplicação não deve mostrar unidades.
+1. Instale o XAMPP para Windows e inicie o Apache.
+2. Copie a pasta para `C:\xampp\htdocs\fro`.
+3. Acesse `http://localhost/fro/`. O ponto de entrada da raiz resolve CSS, JavaScript e APIs para `public/`.
+4. Para rodar os comandos PHP pelo CMD, use `C:\xampp\php\php.exe` ou adicione `C:\xampp\php` ao `PATH` da sessão.
+5. Copie `.env.example` para `.env` na raiz privada do projeto e configure somente os recursos desejados. O `.env` não deve ser versionado nem colocado dentro de `public/`.
+6. Sem configuração de banco ou IA, o formulário e a impressão continuam disponíveis. A IA depende de `curl`; o território depende de `pdo_mysql` e das tabelas com dados oficiais verificados.
 
-Se configurar o domínio para apontar diretamente a pasta `public`, a entrada poderá ser `http://localhost/` conforme a configuração do Apache. A raiz do site deve ser `public/` em produção para reduzir exposição de arquivos privados.
+## Configuração privada
 
-## Hospedagem compartilhada
+`config/config.php` lê variáveis de ambiente do servidor e, no desenvolvimento local, um `.env` ao lado de `config/`. Variáveis de ambiente do servidor têm precedência. Em produção, mantenha o `.env` fora de `public_html`.
 
-- Envie os arquivos mantendo `app/` fora do document root e configure o domínio para servir `public/` como raiz.
-- O PHP precisa executar a versão compatível com `declare(strict_types=1)` e `htmlspecialchars`; não há extensões específicas exigidas para os recursos atuais.
-- Não publique chaves ou dados pessoais. Não há `.env` porque nenhuma integração que o consuma existe nesta versão.
-- Confirme HTTPS e as configurações de logs com a hospedagem. A política de conteúdo em `public/.htaccess` permite apenas os recursos listados no próprio arquivo.
-- Não anuncie integração institucional, IA, consulta territorial ou geração no servidor até que tenham sido implementadas e verificadas.
+Variáveis disponíveis:
 
-## Banco de referência futuro
+- `APP_ENV=production` e `APP_DEBUG=false`.
+- `FRO_PUBLIC_BASE=` somente se precisar substituir o cálculo automático do prefixo público.
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+- `AI_ENABLED=false`, `GEMINI_API_KEY=` e `GEMINI_MODEL=`.
+- `EMAIL_FORWARDING_ENABLED=false` (reservado; não existe encaminhamento implementado).
 
-`database/schema.sql` define tabelas para fontes, municípios, localidades, circunscrições, unidades policiais e associações territoriais com status de validação. O script não insere dados fictícios. Uma futura consulta deve usar PDO, parâmetros preparados e retornar somente associações validadas e vigentes.
+Para habilitar Gemini, configure chave e modelo no servidor, confirme cURL, então mude `AI_ENABLED=true`. O endpoint usa REST `generateContent`, TLS verificado e cabeçalho `x-goog-api-key`; a chave não chega ao navegador. Consulte a documentação do [Gemini API](https://ai.google.dev/gemini-api/docs/get-started). A configuração deve permanecer desligada até o responsável revisar custos, limites, retenção e políticas do provedor.
 
-## Verificação
+## Banco territorial
 
-A sintaxe PHP foi preparada para verificação local, mas o terminal usado durante esta alteração não tem `php` ou `composer` no PATH. Depois de instalar XAMPP, rode no CMD:
+Importe `database/schema.sql` pelo phpMyAdmin em uma base nova. Para a estrutura anterior já existente, revise a migração em `database/migrations/`; ela redefine associações para `pending` para nova validação. O schema cria apenas tabelas vazias, sem delegacias ou associações fictícias. Consulte [`database/IMPORTACAO.md`](database/IMPORTACAO.md) antes de inserir fontes e associações. O acesso usa PDO, prepared statements nativos, charset `utf8mb4` e conexão não persistente.
+
+## Hospedagem HostGator Plano P
+
+Siga o guia [`HOSTGATOR.md`](HOSTGATOR.md). A organização recomendada mantém `app/`, `config/` e `database/` em `/home/usuario/`, e copia somente o conteúdo de `public/` para `public_html/`. Isso mantém os arquivos PHP privados e usa o `public/index.php` como entrada. A HostGator documenta versões PHP disponíveis por plano; confirme no cPanel antes do deploy e selecione PHP 8.x. Veja [versões de software da HostGator](https://suporte.hostgator.com.br/hc/pt-br/articles/30820193707155-Vers%C3%B5es-dos-principais-softwares-da-HostGator).
+
+## Verificações
+
+Na raiz do projeto, no CMD:
 
 ```cmd
-cd /d C:\xampp\htdocs\fro
 C:\xampp\php\php.exe -l index.php
 C:\xampp\php\php.exe -l public\index.php
+C:\xampp\php\php.exe -l app\bootstrap.php
+C:\xampp\php\php.exe -l app\helpers.php
+C:\xampp\php\php.exe -l app\database.php
+C:\xampp\php\php.exe -l app\services\ReportOrganizer.php
+C:\xampp\php\php.exe -l app\repositories\TerritoryRepository.php
 C:\xampp\php\php.exe -l app\views\home.php
+C:\xampp\php\php.exe -l public\api\ai-organize.php
+C:\xampp\php\php.exe -l public\api\territory.php
 ```
 
-A interface também deve ser verificada nos navegadores e dispositivos que serão suportados, especialmente ditado e impressão para PDF.
+O XAMPP local permite testar o site, mas a consulta territorial precisa de um MySQL com o schema. Não há dados oficiais neste repositório para validar um resultado de delegacia. O endpoint retorna `unavailable` sem configuração. A integração Gemini retorna `503` sem chave/configuração. Os erros enviados ao navegador não incluem caminhos ou exceções internas.
+
+Antes de usar com relatos reais, verifique HTTPS, políticas de hospedagem e do provedor externo, extensões PHP, logs e os fluxos em navegadores com e sem ditado.

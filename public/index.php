@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
-$pageTitle = 'FRO — Facilitador de Registro de Ocorrências';
+$projectRoot = dirname(__DIR__);
+require $projectRoot . '/app/bootstrap.php';
 
-require dirname(__DIR__) . '/app/views/home.php';
+$pageTitle = 'FRO — Facilitador de Registro de Ocorrências';
+$aiEnabled = fro_ai_available($config);
+
+require $projectRoot . '/app/views/home.php';

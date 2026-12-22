@@ -87,3 +87,21 @@
 .triage-options { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 .triage-options label { display: inline-flex; align-items: center; gap: .45rem; }
 .triage-check p { margin: .65rem 0 0; }
+
+.territory-lookup { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: .7rem; margin: 1rem 0; }
+.territory-lookup label { display: flex; flex-direction: column; gap: .3rem; font-weight: 650; }
+.territory-lookup input, #ai-preview { min-height: 2.8rem; border: 1px solid #879790; border-radius: .45rem; padding: .65rem .75rem; color: #17231f; background: #fff; font: inherit; }
+.ai-review { margin: 1.5rem 0; padding: 1rem; border: 1px solid #cbd8d2; border-radius: .65rem; background: #f7faf8; }
+.ai-review h4 { margin: 0 0 .5rem; }
+.ai-review p { line-height: 1.6; }
+.ai-review > div[hidden] { display: none; }
+.ai-review #ai-preview { display: block; width: 100%; min-height: 8rem; resize: vertical; }
+.ai-review .ai-consent { margin: 1rem 0; }
+.ai-review button:disabled { opacity: .55; cursor: not-allowed; }
+#ai-result { margin-top: .8rem; }
+#ai-result h5, #ai-result h6 { margin: .8rem 0 .25rem; }
+#ai-result p, #ai-result ul { margin-top: .25rem; }
+@media (max-width: 850px) { .territory-lookup { grid-template-columns: 1fr; } }
+@media print {
+  .ai-review, .territory-lookup, #territory-status, #territory-result { display: none !important; }
+}
